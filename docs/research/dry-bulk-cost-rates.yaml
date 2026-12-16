@@ -1,0 +1,87 @@
+# Proposed cost rates for dry-bulk barges and pushers (issue #1105, part 3).
+#
+# Research output, not code input yet. Each value, its source and its arithmetic are in
+# docs/research/dry-bulk-cost-rates.md (the section number is given in each basis).
+# All money is USD at 2025 prices. "cited" = from a source we read, with the conversion shown
+# in the note. "PLACEHOLDER" = no public source; a stand-in until a yard quote answers the question.
+# Concept estimates only; replace with yard quotes.
+
+hull_steel_rate:
+  value: 3760
+  unit: USD/t
+  currency: USD
+  price_date: "2025"
+  basis: "cited: Hekkenberg 2014 (TU Delft), 2.5-3 EUR/kg, 2011, European inland yard; mid-point escalated (note §1)"
+
+hatch_cover_rate:
+  value: 3140
+  unit: USD/t
+  currency: USD
+  price_date: "2025"
+  basis: "cited: IMO MSC 75/5/2 Annex 7 (Japan, 2002), hatch cover replacement 1,757 USD/t, escalated (note §2)"
+  per_m2:
+    value: 131
+    unit: USD/m2 of hatch opening, hold breadth 10 m
+    basis: "cited: Hekkenberg 2014, EUR 24 x Lhold x Bhold^1.6 (2011); per m2 = 24 x B^0.6 (note §2)"
+
+bulk_outfit_rate:
+  value: 20160
+  unit: USD/t
+  currency: USD
+  price_date: "2025"
+  basis: "cited: Hekkenberg 2014 motor-ship rule EUR 40,000 x W^(2/3) (2011) at W = 20 t; weak for an unmanned barge (note §3)"
+
+hold_coating_rate:
+  value: 55
+  unit: USD/m2
+  currency: USD
+  price_date: "2025"
+  basis: "cited: De Baere et al. 2013 (Marine Structures 32), newbuilding PSPC epoxy 40 EUR/m2, 2011 (note §4)"
+
+tug_hull_steel_rate:
+  value: 4420
+  unit: USD/t
+  currency: USD
+  price_date: "2025"
+  basis: "cited: hull_steel_rate x 1.174, the Kerlen man-hour ratio pusher/barge given in Hekkenberg 2014 (note §5)"
+
+propulsion_rate_per_kw:
+  value: 755
+  unit: USD/kW installed, twin screw, 2 x 500 kW
+  currency: USD
+  price_date: "2025"
+  basis: "cited: CCNR 2021 Stage V engine 375 EUR/kW + Hekkenberg 2014 gearbox, propeller, shafting, rudders; nozzles not priced (note §6)"
+
+wheelhouse_accom_lump:
+  value: 369000
+  unit: USD per pusher
+  currency: USD
+  price_date: "2025"
+  basis: "cited: Hekkenberg 2014 Table 1, 800 kW pusher, electrical, navigation and accommodation 0.27 MEUR (2011) (note §7)"
+
+tug_outfitting_lump:
+  value: 369000
+  unit: USD per pusher
+  currency: USD
+  price_date: "2025"
+  basis: "cited: Hekkenberg 2014 Table 1, 800 kW pusher, other equipment 0.27 MEUR (2011) (note §7)"
+
+yard_margin_fraction:
+  value: 0.10
+  unit: fraction of the barge + pusher subtotal
+  currency: none
+  price_date: "2025"
+  basis: "cited: USACE EGM 05-06 (2004) 10% builder's margin; Hekkenberg 2014 5% risk + engineering; Alblas and Pruijn 2024, 2-6% profit (note §8)"
+
+delivery_lump:
+  value: 200000
+  unit: USD per unit
+  currency: USD
+  price_date: "2025"
+  basis: "PLACEHOLDER: what does a wet tow or heavy-lift cost from the chosen yard to the operating river, per barge and per pusher? (note §9)"
+
+pusher_steel_mass_method:
+  formula: "W = 0.15 x L x B x D  (t; L, B, D in m; D <= 3.7 m)"
+  coefficient: 0.15
+  unit: t/m3 of L x B x D
+  basis: "cited: Hekkenberg 2013 thesis p. 57, quoting the Germanischer Lloyd 2006 inland rules; -8% against one built pusher (note §10)"
