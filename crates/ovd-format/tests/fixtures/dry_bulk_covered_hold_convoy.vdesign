@@ -1,0 +1,499 @@
+{
+  "format": "vdesign",
+  "format_version": 4,
+  "engine_version": "0.3.0",
+  "units": "SI",
+  "options": [
+    {
+      "name": "Option 1",
+      "inputs": {
+        "cargo": {
+          "value": "bauxite",
+          "source": "typed"
+        },
+        "hull_form": {
+          "value": "raked_box",
+          "source": "typed"
+        },
+        "formation": {
+          "value": {
+            "kind": "pushed_convoy",
+            "abreast": 1,
+            "in_line": 2
+          },
+          "source": "typed"
+        },
+        "length_overall_m": {
+          "value": 76.5,
+          "source": "typed"
+        },
+        "beam_m": {
+          "value": 11.4,
+          "source": "typed"
+        },
+        "moulded_depth_m": {
+          "value": 4.3,
+          "source": "typed"
+        },
+        "cargo_containment": {
+          "value": "box_hold",
+          "source": "typed"
+        },
+        "bow_rake_length_m": {
+          "value": null,
+          "source": "default"
+        },
+        "bow_rake_rise_m": {
+          "value": null,
+          "source": "default"
+        },
+        "bilge_radius_m": {
+          "value": 0.0,
+          "source": "default"
+        },
+        "sheer_aft_m": {
+          "value": 0.0,
+          "source": "default"
+        },
+        "sheer_fwd_m": {
+          "value": 0.0,
+          "source": "default"
+        },
+        "camber_m": {
+          "value": 0.0,
+          "source": "default"
+        },
+        "frame_spacing_m": {
+          "value": 3.66,
+          "source": "default"
+        },
+        "longitudinal_spacing_mm": {
+          "value": 700.0,
+          "source": "default"
+        },
+        "stock_plate_width_m": {
+          "value": 3.0,
+          "source": "default"
+        },
+        "stock_plate_length_m": {
+          "value": 12.0,
+          "source": "default"
+        },
+        "thickness_step_mm": {
+          "value": 0.5,
+          "source": "default"
+        },
+        "steel_grade": {
+          "value": "ordinary",
+          "source": "default"
+        },
+        "structural_wing_deck": {
+          "value": false,
+          "source": "default"
+        },
+        "min_freeboard_m": {
+          "value": 0.3,
+          "source": "default"
+        },
+        "bow_rake_length_to_depth_ratio": {
+          "value": 1.6,
+          "source": "default"
+        },
+        "bow_rake_max_length_m": {
+          "value": 10.0,
+          "source": "default"
+        },
+        "collision_bulkhead_m": {
+          "value": null,
+          "source": "default"
+        },
+        "gross_tonnage": {
+          "value": null,
+          "source": "default"
+        },
+        "pushed_stern_void_m": {
+          "value": 3.0,
+          "source": "default"
+        },
+        "lightship_factor_t_per_m3": {
+          "value": 0.1086,
+          "source": "default"
+        },
+        "hold_wing_void_width_m": {
+          "value": 1.0,
+          "source": "default"
+        },
+        "hold_double_bottom_m": {
+          "value": 0.8,
+          "source": "default"
+        },
+        "hatch_coaming_height_m": {
+          "value": 1.0,
+          "source": "default"
+        },
+        "hold_covering": {
+          "value": "covered",
+          "source": "typed"
+        },
+        "bulk_end_bulkhead_m": {
+          "value": 0.5,
+          "source": "default"
+        },
+        "hold_fill_ratio": {
+          "value": 0.95,
+          "source": "default"
+        },
+        "tug_included": {
+          "value": true,
+          "source": "typed"
+        },
+        "tug_preset": {
+          "value": "none",
+          "source": "default"
+        },
+        "tug_length_m": {
+          "value": null,
+          "source": "default"
+        },
+        "tug_beam_m": {
+          "value": null,
+          "source": "default"
+        },
+        "tug_draught_m": {
+          "value": null,
+          "source": "default"
+        },
+        "tug_stern_form": {
+          "value": "tunnel",
+          "source": "default"
+        },
+        "tug_stern_run_length_m": {
+          "value": null,
+          "source": "default"
+        },
+        "tug_stern_transom_height_m": {
+          "value": null,
+          "source": "default"
+        },
+        "tug_tunnel_crown_height_m": {
+          "value": null,
+          "source": "default"
+        },
+        "tug_propulsor_type": {
+          "value": "shaft_nozzle",
+          "source": "default"
+        },
+        "tug_propulsor_count": {
+          "value": 2.0,
+          "source": "typed"
+        },
+        "tug_propeller_diameter_m": {
+          "value": null,
+          "source": "default"
+        },
+        "tug_power_source": {
+          "value": "diesel_mechanical",
+          "source": "default"
+        },
+        "tug_installed_power_kw": {
+          "value": 1056.0,
+          "source": "typed"
+        },
+        "tug_design_speed_kn": {
+          "value": 9.7,
+          "source": "default"
+        },
+        "tug_installed_power_margin": {
+          "value": 1.2,
+          "source": "default"
+        },
+        "tug_bow_thruster": {
+          "value": "none",
+          "source": "default"
+        },
+        "tug_wheelhouse_type": {
+          "value": "elevating",
+          "source": "default"
+        },
+        "tug_sightline_method": {
+          "value": "blind_distance",
+          "source": "default"
+        },
+        "formation_resistance_allowance": {
+          "value": 1.6,
+          "source": "default"
+        },
+        "propulsive_efficiency": {
+          "value": 0.45,
+          "source": "default"
+        },
+        "resistance_method": {
+          "value": "barge_form_factor",
+          "source": "default"
+        },
+        "max_speed_kn": {
+          "value": 10.0,
+          "source": "default"
+        },
+        "air_draft_limit_m": {
+          "value": null,
+          "source": "default"
+        },
+        "bridge_clearance_m": {
+          "value": null,
+          "source": "default"
+        },
+        "draught_limit_m": {
+          "value": 3.5,
+          "source": "typed"
+        },
+        "lock_length_m": {
+          "value": null,
+          "source": "default"
+        },
+        "lock_width_m": {
+          "value": null,
+          "source": "default"
+        },
+        "downflooding_angle_deg": {
+          "value": null,
+          "source": "default"
+        },
+        "downflooding_openings": {
+          "value": null,
+          "source": "default"
+        },
+        "channel_depth_m": {
+          "value": null,
+          "source": "default"
+        },
+        "channel_under_keel_clearance_m": {
+          "value": 0.5,
+          "source": "default"
+        },
+        "channel_bottom_width_m": {
+          "value": null,
+          "source": "default"
+        },
+        "channel_bank_slope": {
+          "value": 3.0,
+          "source": "default"
+        },
+        "channel_current_kn": {
+          "value": 0.0,
+          "source": "default"
+        },
+        "water_density_t_per_m3": {
+          "value": 1.0,
+          "source": "default"
+        },
+        "squat_safety_margin_m": {
+          "value": 0.15,
+          "source": "default"
+        },
+        "loading_conditions": {
+          "value": "is_code_2008",
+          "source": "default"
+        },
+        "may_sail_without_ballast": {
+          "value": true,
+          "source": "default"
+        },
+        "ballast_plan": {
+          "value": "least_ballast",
+          "source": "default"
+        },
+        "ballast_departure_double_bottom_fill": {
+          "value": 0.0,
+          "source": "default"
+        },
+        "ballast_departure_peak_fill": {
+          "value": 0.0,
+          "source": "default"
+        },
+        "ballast_departure_wing_fill": {
+          "value": 0.0,
+          "source": "default"
+        },
+        "ballast_arrival_double_bottom_fill": {
+          "value": 0.0,
+          "source": "default"
+        },
+        "ballast_arrival_peak_fill": {
+          "value": 0.0,
+          "source": "default"
+        },
+        "ballast_arrival_wing_fill": {
+          "value": 0.0,
+          "source": "default"
+        },
+        "hull_steel_rate": {
+          "value": 2500.0,
+          "source": "default"
+        },
+        "tank_shell_rate": {
+          "value": 10000.0,
+          "source": "default"
+        },
+        "tank_supports_rate": {
+          "value": 2000.0,
+          "source": "default"
+        },
+        "insulation_rate": {
+          "value": 4000.0,
+          "source": "default"
+        },
+        "piping_rate": {
+          "value": 4500.0,
+          "source": "default"
+        },
+        "outfitting_rate": {
+          "value": 4000.0,
+          "source": "default"
+        },
+        "cargo_system_lump": {
+          "value": 500000.0,
+          "source": "default"
+        },
+        "paint_anodes_misc": {
+          "value": 100000.0,
+          "source": "default"
+        },
+        "battery_rate_per_kwh": {
+          "value": 250.0,
+          "source": "default"
+        },
+        "propulsion_rate_per_kw": {
+          "value": 1000.0,
+          "source": "default"
+        },
+        "genset_rate_per_kwe": {
+          "value": 500.0,
+          "source": "default"
+        },
+        "machinery_steel_rate": {
+          "value": 2500.0,
+          "source": "default"
+        },
+        "deckhouse_rate_per_m2": {
+          "value": 3000.0,
+          "source": "default"
+        },
+        "gas_fuel_system_rate_per_kw": {
+          "value": 200.0,
+          "source": "default"
+        },
+        "wheelhouse_accom_lump": {
+          "value": 450000.0,
+          "source": "default"
+        },
+        "tug_outfitting_lump": {
+          "value": 200000.0,
+          "source": "default"
+        },
+        "yard_margin_fraction": {
+          "value": 0.1,
+          "source": "default"
+        },
+        "delivery_lump": {
+          "value": 200000.0,
+          "source": "default"
+        },
+        "hatch_cover_rate": {
+          "value": 0.0,
+          "source": "default"
+        },
+        "hold_coating_rate": {
+          "value": 0.0,
+          "source": "default"
+        },
+        "bulk_outfit_rate": {
+          "value": 0.0,
+          "source": "default"
+        },
+        "tank_internals_fraction": {
+          "value": 0.5,
+          "source": "default"
+        },
+        "currency": {
+          "value": "USD",
+          "source": "default"
+        },
+        "price_base_date": {
+          "value": null,
+          "source": "default"
+        },
+        "deckhouse_openings": {
+          "value": null,
+          "source": "default"
+        },
+        "service_area": {
+          "value": "coastal-and-river",
+          "source": "typed"
+        },
+        "rule_sets": {
+          "value": [
+            {
+              "id": "is2008-a",
+              "version": "2.0.0",
+              "hash": "c8fb5651866ea1f2e9d8197a866b320e3b6ab33e398e4d926b9158bc82e7d7a2",
+              "source": "default"
+            },
+            {
+              "id": "es-trin-2025",
+              "version": "2.2.0",
+              "hash": "2a7b67db2a69f6cdabf76fb6c9b7758b35332c4d0947c9f0ea17c94209e88eab",
+              "source": "default"
+            },
+            {
+              "id": "icll-freeboard",
+              "version": "2.0.0",
+              "hash": "eb2d8334bb0a284b4df706f72f3859904f0fc5b14b6cddc745c8a81afd46107c",
+              "source": "default"
+            },
+            {
+              "id": "solas-v22",
+              "version": "2.0.0",
+              "hash": "ec69509205668fa42d5506af5ed8697084adf00cabf76175e7b6c5733ea07f96",
+              "source": "default"
+            },
+            {
+              "id": "solas-ii-2",
+              "version": "1.0.0",
+              "hash": "2beb50b9bc353b57a1b0ea360c8d43d5354f18423553a18d3da7e884008448d1",
+              "source": "default"
+            },
+            {
+              "id": "mlc-2006",
+              "version": "1.0.0",
+              "hash": "0f151d3247e01465ea57fe3901bc34b21a3b3ea6e78e21e23f1267cbcbd7d78f",
+              "source": "default"
+            },
+            {
+              "id": "abs-barges",
+              "version": "1.0.0",
+              "hash": "c0b02c7e5c9743a20d7aa83101fcdc5d76901b60fd828fa080eab3af6b75578b",
+              "source": "default"
+            },
+            {
+              "id": "abs-steel-barges",
+              "version": "1.0.0",
+              "hash": "bc7f786cf6afcbb5b8a77fb0d4eec5a45882d11b20608bb7fdcd807efb723247",
+              "source": "default"
+            },
+            {
+              "id": "ovd",
+              "version": "3.4.0",
+              "hash": "e2e943dc4d06b3a48713606ef9ef1966949fd7a5196d6b03e7c6c7679b68e67c",
+              "source": "default"
+            }
+          ],
+          "source": "default"
+        }
+      },
+      "results_hash": "c2a60f65452def6515bad7032ea8653a6fa7aebe17e396423021fb81576f29d0",
+      "results_stage": "unscreened"
+    }
+  ],
+  "defaults_profile": "built-in"
+}

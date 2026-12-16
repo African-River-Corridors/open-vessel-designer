@@ -354,9 +354,10 @@ fn json_results_are_what_simulate_answers_for_a_pushed_barge() {
     let out = ovd(&["run", "--json", p(&file)]);
     assert!(out.status.success(), "{}", stderr(&out));
     let v: Value = serde_json::from_str(&stdout(&out)).unwrap();
-    // `run` adds the capital budget (`cost`, null for dry bulk) to what `simulate` answers; the rest is the same.
+    // `run` adds the capital budget (`cost`; for dry bulk since issue #1105) to what `simulate` answers;
+    // the rest is the same.
     let mut results = v["options"][0]["results"].clone();
-    assert!(results["cost"].is_null());
+    assert!(results["cost"].is_object());
     results.as_object_mut().unwrap().remove("cost");
     // And the Rule Trace (issue #269), outside the results hash.
     assert!(results["rule_trace"].is_object());

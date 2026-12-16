@@ -1,7 +1,7 @@
 //! Seam: the capital budget of a tank barge (issue #334, spec 0006 section 4). The cargo tank items are
 //! lump sums priced on quantities read from the tank layout, with example rates that are inputs. The
 //! budget is an output, kept out of the results hash. A gas budget keeps its items, and a dry bulk
-//! Option still has none.
+//! budget has its own hold items, not the cargo tank items (issue #1105).
 //!
 //! Label: property. Every test states a rule (a line is its quantity times its rate, an edit moves one
 //! line, the hash does not move). No number here is a printed result.
@@ -271,7 +271,7 @@ fn the_tank_barge_budget_and_its_quantities_are_not_in_the_results_hash() {
 }
 
 #[test]
-fn gas_keeps_its_type_c_items_and_dry_bulk_still_has_no_budget() {
+fn gas_keeps_its_type_c_items_and_dry_bulk_has_no_cargo_tank_items() {
     let gas = results(&open("gas_igc_2g_exact"));
     let items: Vec<&str> = gas["cost"]["barge"]
         .as_array()
@@ -292,5 +292,13 @@ fn gas_keeps_its_type_c_items_and_dry_bulk_still_has_no_budget() {
             "paint_anodes_misc"
         ]
     );
-    assert!(results(&open("dry_bulk_box_hold"))["cost"].is_null());
+    // Issue #1105: a dry bulk Option has a budget of its own hold items, and none of a tank barge's.
+    let dry = results(&open("dry_bulk_box_hold"));
+    for row in dry["cost"]["barge"].as_array().unwrap() {
+        assert!(
+            !["tank_coating", "cargo_pumps", "type_c_tanks"]
+                .contains(&row["item"].as_str().unwrap()),
+            "{row}"
+        );
+    }
 }
