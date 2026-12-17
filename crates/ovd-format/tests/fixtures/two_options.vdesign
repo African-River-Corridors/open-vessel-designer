@@ -365,6 +365,18 @@
           "value": 200000.0,
           "source": "default"
         },
+        "hatch_cover_rate": {
+          "value": 0.0,
+          "source": "default"
+        },
+        "hold_coating_rate": {
+          "value": 0.0,
+          "source": "default"
+        },
+        "bulk_outfit_rate": {
+          "value": 0.0,
+          "source": "default"
+        },
         "tank_internals_fraction": {
           "value": 0.5,
           "source": "default"
@@ -764,6 +776,18 @@
         },
         "delivery_lump": {
           "value": 200000.0,
+          "source": "default"
+        },
+        "hatch_cover_rate": {
+          "value": 0.0,
+          "source": "default"
+        },
+        "hold_coating_rate": {
+          "value": 0.0,
+          "source": "default"
+        },
+        "bulk_outfit_rate": {
+          "value": 0.0,
           "source": "default"
         },
         "tank_internals_fraction": {

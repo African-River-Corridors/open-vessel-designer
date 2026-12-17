@@ -606,6 +606,12 @@ input-cargo-heating-rate-per-kw = Cargo heating rate
 
 input-vents-gauging-lump = Vents and gauging
 
+input-hatch-cover-rate = Hatch cover rate
+
+input-hold-coating-rate = Hold coating rate
+
+input-bulk-outfit-rate = Outfit rate (dry bulk)
+
 input-tank-internals-fraction = Tank internals share of the structure surplus
 
 input-currency = Currency

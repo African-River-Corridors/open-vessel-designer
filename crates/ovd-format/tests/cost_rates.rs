@@ -147,8 +147,11 @@ fn a_new_design_holds_the_example_rates_and_its_budget_uses_them() {
             "{name}"
         );
     }
-    // The starter Design is dry bulk: no budget. A gas Design has one, with the example currency.
-    assert!(results(&s, 0)["cost"].is_null());
+    // The starter Design is dry bulk: since issue #1105 it has a budget too, in the example currency.
+    assert_eq!(
+        results(&s, 0)["cost"]["currency"],
+        example_rates().unwrap().currency
+    );
     let cost = &results(&open(&raw_fixture("gas_igc_2g_exact")), 0)["cost"].clone();
     assert_eq!(cost["currency"], example_rates().unwrap().currency);
     assert_eq!(
@@ -297,12 +300,19 @@ fn a_gas_budget_takes_its_masses_from_the_design_and_says_which() {
 }
 
 #[test]
-fn a_dry_bulk_design_has_no_budget() {
-    // The core models a gas barge: a Cargo that is not gas has no `cost` and no masses.
+fn a_dry_bulk_design_prices_its_hold_items_and_no_gas_item() {
+    // Issue #1105: a dry-bulk Cargo has a budget of its hold items, priced on its own `cost_masses`.
     for file in ["dry_bulk_box_hold", "dry_bulk_sloped_hopper"] {
         let r = results(&open(&raw_fixture(file)), 0);
-        assert!(r["cost"].is_null(), "{file}");
-        assert!(r["cost_masses"].is_null(), "{file}");
+        assert!(r["cost_masses"]["dry_bulk"].is_object(), "{file}");
+        let items: Vec<&str> = r["cost"]["barge"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|row| row["item"].as_str().unwrap())
+            .collect();
+        assert!(items.contains(&"hatch_covers"), "{file}");
+        assert!(!items.contains(&"type_c_tanks"), "{file}");
     }
 }
 

@@ -1926,6 +1926,24 @@
       "unit": "per tank",
       "hard": { "ge": 0, "le": 1000000000 },
       "basis": "example rate lump sum for the vents and gauging of one cargo tank (tank barges only). Not a market quote: replace with your own"
+    },
+    "hatch_cover_rate": {
+      "default": 0.0,
+      "unit": "per m2",
+      "hard": { "ge": 0, "le": 1000000000 },
+      "basis": "PLACEHOLDER: no cited rate yet, so the default prices nothing. Rate for the steel hatch covers of a covered dry-bulk hold, per m2 of hatch opening (the hold's top width along the cargo zone; dry-bulk barges only). Open question: what does a steel hatch cover, supplied and fitted, cost per m2 of hatch opening on a covered-hold barge, by a cited source with its date and currency?"
+    },
+    "hold_coating_rate": {
+      "default": 0.0,
+      "unit": "per m2",
+      "hard": { "ge": 0, "le": 1000000000 },
+      "basis": "PLACEHOLDER: no cited rate yet, so the default prices nothing. Rate for the hold coating, per m2 of the inside surface of the holds: the inner bottom, the sides and the ends of each hold (dry-bulk barges only). Open question: what do surface preparation and coating of a dry-bulk hold cost per m2, by a cited source with its date and currency?"
+    },
+    "bulk_outfit_rate": {
+      "default": 0.0,
+      "unit": "per t",
+      "hard": { "ge": 0, "le": 1000000000 },
+      "basis": "PLACEHOLDER: no cited rate yet, so the default prices nothing. Rate per t of the outfit of a dry-bulk barge: the piping and outfitting share of the lightship, by the build-up's outfit factors (dry-bulk barges only). Open question: what does the outfit of a dry-bulk barge (piping, deck fittings, mooring gear) cost per t, by a cited source with its date and currency?"
     }
   }
 }

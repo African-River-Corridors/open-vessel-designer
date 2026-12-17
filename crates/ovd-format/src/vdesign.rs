@@ -883,6 +883,26 @@ pub const LEGACY_FIXED_INPUTS: &[LegacyFixed] = &[
         formations: None,
         value: 0.0,
     },
+    // Issue #1105: a file saved before the dry-bulk budget prices no hold item but the hull steel, as
+    // the PLACEHOLDER default does.
+    LegacyFixed {
+        name: "hatch_cover_rate",
+        applies_to: AppliesTo::AnyOf(DRY_HOLDS),
+        formations: None,
+        value: 0.0,
+    },
+    LegacyFixed {
+        name: "hold_coating_rate",
+        applies_to: AppliesTo::AnyOf(DRY_HOLDS),
+        formations: None,
+        value: 0.0,
+    },
+    LegacyFixed {
+        name: "bulk_outfit_rate",
+        applies_to: AppliesTo::AnyOf(DRY_HOLDS),
+        formations: None,
+        value: 0.0,
+    },
     LegacyFixed {
         name: "wheelhouse_accom_lump",
         applies_to: AppliesTo::All,
@@ -3729,6 +3749,28 @@ pub const INPUTS: &[InputSpec] = &[
         "Vents and gauging",
         NUM,
         "integral_tanks",
+        Group::CostRates,
+    ),
+    // Issue #1105: the hold items of a dry-bulk barge's budget.
+    only_in(
+        "hatch_cover_rate",
+        "Hatch cover rate",
+        NUM,
+        DRY_HOLDS,
+        Group::CostRates,
+    ),
+    only_in(
+        "hold_coating_rate",
+        "Hold coating rate",
+        NUM,
+        DRY_HOLDS,
+        Group::CostRates,
+    ),
+    only_in(
+        "bulk_outfit_rate",
+        "Outfit rate (dry bulk)",
+        NUM,
+        DRY_HOLDS,
         Group::CostRates,
     ),
     // Issue #402: the share of the tank structure surplus priced at the tank shell rate.

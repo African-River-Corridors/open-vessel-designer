@@ -28,8 +28,16 @@ What OVD does **not** compute today:
 
 - **No bill of quantities.** The "BOQ" view is a placeholder: "The bill of quantities comes in a later phase"
   (`app/src/lib/MainPanel.svelte`, lines 160-163).
-- **No budget for other Cargos.** For a dry bulk Option, `cost` is null and the app shows "Work in
-  development" (`CapitalBudget.svelte`, lines 58-62; `crates/ovd-format/src/simulate.rs`, line 809).
+- **A dry-bulk budget with placeholder rates** (issue #1105). Since issue #1105 a dry bulk Option has a
+  `cost` (`ovd_core::dry_bulk_cost`, `cost::dry_bulk_cost_of`). Each hold line is a design quantity times a
+  rate: the hull steel and the outfit (the lightship less the stern block, split by the build-up's piping
+  and outfitting factors, 0.04 and 0.035: **Estimate** for a box hold, whose lightship is a fitted
+  factor), the hatch covers (the hatch opening of a covered hold, in m²; the engine has no hatch cover
+  mass), the hold coating (the inside surface of the holds, in m²) and the paint and anodes lump. The three
+  hold rates (`hatch_cover_rate`, `hold_coating_rate`, `bulk_outfit_rate`) default to 0 with a
+  PLACEHOLDER basis until cited rates are found, and the budget lists every rate it reads in
+  `rate_bases`, each `PLACEHOLDER` with its open question or `user rate`. The tug keeps the core's
+  default masses. The app still shows "Work in development" for dry bulk.
 - **No contingency, escalation, owner's costs, financing or running cost.**
 
 ## How it works today
@@ -217,7 +225,9 @@ mass factors, only the tank structure factor is an input. The currency and the t
 - `crates/ovd-core/tests/barge_cost.rs`: rates-file parsing, bad values, compensated sum, zero-mass check.
 - `crates/ovd-format/tests/cost_rates.rs`: property tests. Each default equals the example file; a budget is
   the sum of its parts; a rate edit moves only the budget; the budget is out of the results hash; a dry bulk
-  Option has no budget; gas masses come from the design.
+  Option prices its hold items; gas masses come from the design.
+- `crates/ovd-format/tests/dry_bulk_cost.rs`: each hold line is a design quantity times its rate, the
+  quantities come from the design, an open hold prices no hatch covers, and every rate read has a basis.
 - The desktop smoke test (`app/e2e/smoke.test.mjs`, lines 509-545, removed with the desktop app; ADR 0026 names the last
   commit that has it): the view shows the basis, the three tables, the mass sources, a rate
   edit moves the total, and dry bulk shows "Work in development".

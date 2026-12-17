@@ -1,8 +1,8 @@
 //! The capital budget of an Option: the core's `barge_cost::compute`, run where the results are
-//! assembled, for a gas barge only: the core models a barge with Type C tanks and an LNG cargo system,
-//! so any other Cargo has no budget (`cost` is null). The mass inputs come from the Option's own
-//! weight breakdown; the tug, which the engine does not size, keeps the core's defaults. The rates are
-//! the Option's cost-rate inputs. Nothing here feeds `simulate`: the budget is an output, kept out of the results hash
+//! assembled, for a gas barge, a tank barge (issue #334) and a dry-bulk barge (issue #1105); any other
+//! Cargo has no budget (`cost` is null). The mass inputs come from the Option's own weight breakdown;
+//! the tug, which the engine does not size, keeps the core's defaults. The rates are the Option's
+//! cost-rate inputs. Nothing here feeds `simulate`: the budget is an output, kept out of the results hash
 //! (`UNHASHED_KEYS`), so saved Designs keep their hashes.
 
 use crate::vdesign::TANK_INTERNALS_BASIS;
@@ -13,6 +13,7 @@ use ovd_core::barge_cost::{
     BargeCostInputs, BargeCostRates, BargeCostResult, ItemQuantities, ItemRates,
     compute_with_items, item_lines,
 };
+use ovd_core::dry_bulk_cost::{self, DryBulkCostRates, DryBulkQuantities};
 use ovd_core::liquid_bulk::LiquidBulkResult;
 use ovd_core::liquid_bulk::cost::{self as liquid_cost, CostQuantities, LiquidCostRates};
 use ovd_core::models::WeightBreakdown;
@@ -465,6 +466,7 @@ fn rates_kind(option: &DesignOption) -> &'static str {
         .iter()
         .map(|(name, _)| name)
         .chain(LIQUID_RATE_INPUTS.iter().map(|(name, _)| name))
+        .chain(DRY_BULK_RATE_INPUTS.iter().map(|(name, _)| name))
         .chain(ITEM_RATE_INPUTS.iter().map(|(name, _)| name))
         .chain(["currency"].iter())
         .any(|name| {
@@ -542,13 +544,16 @@ fn has_deckhouse(cost_masses: &Value) -> bool {
         .is_some_and(|a| a > 0.0)
 }
 
-/// The `cost` of an Option: the budget, or `null` when the results have no masses (a Cargo that is not
-/// gas or liquid bulk, or a gas hull that holds no arrangement) or the figures cannot be rounded. One
-/// function for both containments: a tank barge's cargo tank items, a gas barge's Type C items (issue #334).
+/// The `cost` of an Option: the budget, or `null` when the results have no masses (a gas hull that holds
+/// no arrangement) or the figures cannot be rounded. One function for every containment: a tank barge's
+/// cargo tank items, a dry-bulk barge's hold items (issue #1105), a gas barge's Type C items (issue #334).
 pub fn cost_of(option: &DesignOption, results: &Value) -> Value {
     let masses = &results["cost_masses"];
     if masses.get("liquid").is_some() {
         return liquid_cost_of(option, results);
+    }
+    if masses.get("dry_bulk").is_some() {
+        return dry_bulk_cost_of(option, results);
     }
     let (Some(mut inputs), Some(mut rates)) = (masses_of(masses), rates_of(option)) else {
         return Value::Null;
@@ -665,6 +670,309 @@ fn liquid_masses_json(q: &CostQuantities, m: &BargeCostInputs, from_design: &[&s
         "coating_area_m2",
         "cargo_tank_count",
         "heating_kw",
+    ]
+    .into_iter()
+    .chain(from_design.iter().copied())
+    .collect();
+    let core_default: Vec<&str> = all
+        .iter()
+        .map(|(n, _)| *n)
+        .filter(|n| !design.contains(n))
+        .collect();
+    json!({
+        "masses": all.iter().map(|(n, v)| ((*n).to_string(), json!(v))).collect::<serde_json::Map<_, _>>(),
+        "from_design": design,
+        "core_default": core_default,
+    })
+}
+
+/// The hold rates of a dry-bulk barge, as `(input name, how to set it)`: the inputs of the two dry
+/// holds (issue #1105). The yard margin and the other rates are the 14 above.
+type SetDryBulkRate = fn(&mut DryBulkCostRates, f64);
+pub const DRY_BULK_RATE_INPUTS: [(&str, SetDryBulkRate); 3] = [
+    ("hatch_cover_rate", |r, v| r.hatch_cover_rate = v),
+    ("hold_coating_rate", |r, v| r.hold_coating_rate = v),
+    ("bulk_outfit_rate", |r, v| r.bulk_outfit_rate = v),
+];
+
+/// The hold rates of an Option; `None` if one is missing or not a number.
+fn dry_bulk_rates_of(option: &DesignOption) -> Option<DryBulkCostRates> {
+    let mut rates = DryBulkCostRates {
+        hatch_cover_rate: 0.0,
+        hold_coating_rate: 0.0,
+        bulk_outfit_rate: 0.0,
+    };
+    for (name, set) in DRY_BULK_RATE_INPUTS {
+        set(&mut rates, option.input(name)?.value.as_f64()?);
+    }
+    Some(rates)
+}
+
+/// The `cost_masses` of a dry-bulk barge: what its hold items are priced on.
+pub fn dry_bulk_masses(q: &DryBulkQuantities) -> Value {
+    json!({
+        "dry_bulk": {
+            "hull_steel_t": q.hull_steel_t,
+            "outfit_t": q.outfit_t,
+            "hatch_opening_area_m2": q.hatch_opening_area_m2,
+            "hold_surface_m2": q.hold_surface_m2,
+        }
+    })
+}
+
+fn dry_bulk_quantities_of(m: &Value) -> Option<DryBulkQuantities> {
+    let d = m.get("dry_bulk")?;
+    Some(DryBulkQuantities {
+        hull_steel_t: d["hull_steel_t"].as_f64()?,
+        outfit_t: d["outfit_t"].as_f64()?,
+        hatch_opening_area_m2: d["hatch_opening_area_m2"].as_f64()?,
+        hold_surface_m2: d["hold_surface_m2"].as_f64()?,
+    })
+}
+
+/// What each hold line prices, in the order of [`dry_bulk_cost::lines`]: (item, rate input, quantity
+/// unit, quantity key of `masses`, what the quantity is).
+const HOLD_BASES: [(&str, &str, &str, &str, &str); 4] = [
+    (
+        "hull_steel",
+        "hull_steel_rate",
+        "t",
+        "hull_steel_t",
+        "The lightship less the stern block, less the outfit: the lightship over (1 + the build-up's \
+         piping and outfitting factors). A sloped hopper hold's lightship is that build-up, so this is \
+         its steel; a box hold's lightship is a fitted factor, so the split is an estimate. Any hatch \
+         cover steel the fitted lightship holds is in this line too.",
+    ),
+    (
+        "hatch_covers",
+        "hatch_cover_rate",
+        "m2",
+        "hatch_cover_area_m2",
+        "The hatch opening: the hold's top width along the cargo zone, which the coamings enclose. 0 \
+         for an open hold. The engine has no hatch cover mass, so the covers are priced on area.",
+    ),
+    (
+        "hold_coating",
+        "hold_coating_rate",
+        "m2",
+        "hold_surface_m2",
+        "The inside surface of the holds: the inner bottom, the two sides (sloped or vertical) along \
+         the cargo zone, and the two ends of each hold, the hold section from the inner bottom to the \
+         coaming top.",
+    ),
+    (
+        "bulk_outfit",
+        "bulk_outfit_rate",
+        "t",
+        "outfit_t",
+        "The hull steel times the build-up's piping and outfitting factors: the outfit share of the \
+         lightship.",
+    ),
+];
+
+/// The open question of each rate a dry-bulk budget reads, while its value is the Defaults Profile's
+/// (issue #1105): no rate in the profile cites a source yet.
+const DRY_BULK_RATE_QUESTIONS: [(&str, &str); 15] = [
+    (
+        "hull_steel_rate",
+        "what does hull steel, fabricated and erected, cost per t at a barge yard",
+    ),
+    (
+        "hatch_cover_rate",
+        "what does a steel hatch cover, supplied and fitted, cost per m2 of hatch opening",
+    ),
+    (
+        "hold_coating_rate",
+        "what do surface preparation and coating of a dry-bulk hold cost per m2",
+    ),
+    (
+        "bulk_outfit_rate",
+        "what does the outfit of a dry-bulk barge (piping, deck fittings, mooring gear) cost per t",
+    ),
+    (
+        "paint_anodes_misc",
+        "what do the outer hull paint, the anodes and the sundries of one barge cost",
+    ),
+    (
+        "battery_rate_per_kwh",
+        "what does an installed marine battery cost per kWh",
+    ),
+    (
+        "propulsion_rate_per_kw",
+        "what do the propulsors, drives, motors and switchboard cost per kW installed",
+    ),
+    (
+        "genset_rate_per_kwe",
+        "what does a marine genset, engine and alternator, cost per kWe",
+    ),
+    (
+        "machinery_steel_rate",
+        "what do the engine-room steel and the engine seats cost per t",
+    ),
+    (
+        "deckhouse_rate_per_m2",
+        "what does a deckhouse cost per m2 of deck area",
+    ),
+    (
+        "gas_fuel_system_rate_per_kw",
+        "what does a gas fuel system cost per kW it serves",
+    ),
+    (
+        "wheelhouse_accom_lump",
+        "what do the wheelhouse, crew spaces, navigation and controls cost as one lump",
+    ),
+    (
+        "tug_outfitting_lump",
+        "what does the outfit of the pusher cost as one lump",
+    ),
+    (
+        "yard_margin_fraction",
+        "what share of the subtotal do engineering, class, trials and the yard's margin take",
+    ),
+    (
+        "delivery_lump",
+        "what do the delivery voyage or the heavy lift of one unit cost",
+    ),
+];
+
+/// Every rate a dry-bulk budget reads, with its status and basis (issue #1105): `PLACEHOLDER` and its
+/// open question while it is the Defaults Profile's, `user rate` once typed. With a tug the budget
+/// reads the tug's outfitting lump; without one, the item rates of the hull's own stern.
+fn dry_bulk_rate_bases(option: &DesignOption, tug: bool) -> Value {
+    let skip: &[&str] = if tug {
+        &[
+            "genset_rate_per_kwe",
+            "machinery_steel_rate",
+            "deckhouse_rate_per_m2",
+            "gas_fuel_system_rate_per_kw",
+        ]
+    } else {
+        &["tug_outfitting_lump"]
+    };
+    let rows: Vec<Value> = DRY_BULK_RATE_QUESTIONS
+        .iter()
+        .filter(|(name, _)| !skip.contains(name))
+        .map(|(name, question)| {
+            let input = option.input(name);
+            let typed = input.is_some_and(|i| i.source != Source::Default);
+            let (status, basis) = if typed {
+                ("user rate", COST_RATES_BASIS_USER.to_string())
+            } else {
+                (
+                    "PLACEHOLDER",
+                    format!(
+                        "PLACEHOLDER: the Defaults Profile's rate, not from a cited source. \
+                         Open question: {question}, by a cited source with its date and currency?"
+                    ),
+                )
+            };
+            json!({
+                "rate_input": name,
+                "rate": input.and_then(|i| i.value.as_f64()),
+                "status": status,
+                "basis": basis,
+            })
+        })
+        .collect();
+    Value::Array(rows)
+}
+
+/// The budget of a dry-bulk barge (issue #1105): the hold items, priced on the design's own
+/// quantities, then the shared items. The tug keeps the core's defaults, as for a tank barge; a
+/// self-propelled hull has its own battery energy and Installed Power.
+fn dry_bulk_cost_of(option: &DesignOption, results: &Value) -> Value {
+    let masses = &results["cost_masses"];
+    let (Some(q), Some(dry_rates), Some(mut rates)) = (
+        dry_bulk_quantities_of(masses),
+        dry_bulk_rates_of(option),
+        rates_of(option),
+    ) else {
+        return Value::Null;
+    };
+    let covered = option.input("hold_covering").and_then(|i| i.value.as_str()) != Some("open");
+    let split = has_deckhouse(masses).then(|| lump_split_json(rates.wheelhouse_accom_lump));
+    if split.is_some() {
+        rates.wheelhouse_accom_lump *= WHEELHOUSE_NAV_SHARE_OF_LUMP;
+    }
+    let tug = has_tug(option);
+    let mut inputs = BargeCostInputs::default();
+    let mut from_design: Vec<&str> = Vec::new();
+    if !tug {
+        let power = &results["powering"];
+        if let Some(kw) = power["installed_power_kw"].as_f64() {
+            inputs.propulsion_kw = kw;
+            inputs.battery_kwh = power["battery_energy_kwh"].as_f64().unwrap_or(0.0);
+            from_design.extend(["battery_kwh", "propulsion_kw"]);
+        }
+    }
+    let Some((lines, items)) = items_of(option, results, tug) else {
+        return Value::Null;
+    };
+    match dry_bulk_cost::compute_with_items(&q, &dry_rates, covered, &inputs, &rates, tug, &lines) {
+        Ok(r) => {
+            let date = option
+                .input("price_base_date")
+                .and_then(|i| i.value.as_str());
+            let hatch_area = if covered {
+                q.hatch_opening_area_m2
+            } else {
+                0.0
+            };
+            let mut m = dry_bulk_masses_json(&q, hatch_area, &inputs, &from_design);
+            m["steel"] = Value::Null;
+            let mut v = result_json(&r, &m, tug, rates_kind(option), date);
+            let rate = [
+                rates.hull_steel_rate,
+                dry_rates.hatch_cover_rate,
+                dry_rates.hold_coating_rate,
+                dry_rates.bulk_outfit_rate,
+            ];
+            v["hold_items"] = Value::Array(
+                HOLD_BASES
+                    .iter()
+                    .enumerate()
+                    .map(|(i, (item, input, unit, key, basis))| {
+                        json!({
+                            "item": item,
+                            "quantity": m["masses"][*key],
+                            "unit": unit,
+                            "rate": rate[i],
+                            "rate_input": input,
+                            "rate_unit": format!("per {unit}"),
+                            "quantity_basis": basis,
+                        })
+                    })
+                    .collect(),
+            );
+            v["rate_bases"] = dry_bulk_rate_bases(option, tug);
+            with_split(with_items(v, items), split)
+        }
+        Err(_) => Value::Null,
+    }
+}
+
+/// The quantities and the tug and powering figures of a dry-bulk barge, as `result_json` reads them.
+/// `hatch_area` is the hatch opening of a covered hold, 0 for an open one.
+fn dry_bulk_masses_json(
+    q: &DryBulkQuantities,
+    hatch_area: f64,
+    m: &BargeCostInputs,
+    from_design: &[&str],
+) -> Value {
+    let all = [
+        ("hull_steel_t", q.hull_steel_t),
+        ("outfit_t", q.outfit_t),
+        ("hatch_cover_area_m2", hatch_area),
+        ("hold_surface_m2", q.hold_surface_m2),
+        ("tug_hull_steel_t", m.tug_hull_steel_t),
+        ("battery_kwh", m.battery_kwh),
+        ("propulsion_kw", m.propulsion_kw),
+    ];
+    let design: Vec<&str> = [
+        "hull_steel_t",
+        "outfit_t",
+        "hatch_cover_area_m2",
+        "hold_surface_m2",
     ]
     .into_iter()
     .chain(from_design.iter().copied())

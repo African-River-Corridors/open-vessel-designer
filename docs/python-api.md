@@ -323,6 +323,9 @@ The inputs are those of `ovd schema`. Run `ovd schema` for the units, the choice
 | `cargo_piping_lump` | Cargo piping | number |  |
 | `cargo_heating_rate_per_kw` | Cargo heating rate | number |  |
 | `vents_gauging_lump` | Vents and gauging | number |  |
+| `hatch_cover_rate` | Hatch cover rate | number |  |
+| `hold_coating_rate` | Hold coating rate | number |  |
+| `bulk_outfit_rate` | Outfit rate (dry bulk) | number |  |
 | `tank_internals_fraction` | Tank internals share of the structure surplus | number |  |
 | `currency` | Currency | text |  |
 | `price_base_date` | Price base date | text |  |

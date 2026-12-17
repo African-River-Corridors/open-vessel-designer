@@ -2211,7 +2211,18 @@ fn simulate_once_inner(
                         "checks": checks,
                         "warnings": warnings,
                         "curves": curve_list,
-                        "cost_masses": Value::Null,
+                        // Issue #1105: what the hold items of a dry-bulk budget are priced on (a
+                        // liquid bulk hull's are set with its layout, below).
+                        "cost_masses": if phase == CargoClass::DryBulk {
+                            ovd_core::dry_bulk_cost::quantities(&inp, &r).map_or(Value::Null, |q| {
+                                crate::cost::with_stern_items(
+                                    crate::cost::dry_bulk_masses(&q),
+                                    r.aft_arrangement.as_ref(),
+                                )
+                            })
+                        } else {
+                            Value::Null
+                        },
                     }),
                     &r,
                     cargo_key,

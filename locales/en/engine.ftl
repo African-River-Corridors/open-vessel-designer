@@ -88,6 +88,13 @@ check-no-reliquefaction-in-scope = cargo system excludes reliquefaction and nitr
 check-name-fabrication-rates-are-estimates = fabrication rates are estimates
 check-fabrication-rates-are-estimates = fabrication/supply rates are user-supplied estimates; replace them with yard quotes before relying on the total
 
+## crates/ovd-core/src/dry_bulk_cost.rs
+
+check-name-quantities-present = quantities present
+check-hold-quantities-present = hold quantities present
+check-name-hull-steel-split-is-estimate = hull steel split is estimate
+check-hull-steel-split-is-estimate = the hull steel and outfit are the lightship split by the build-up's outfit factors, not a steel take-off; the hatch covers are priced on area, not mass
+
 ## crates/ovd-core/src/electric_energy.rs
 
 check-service-below-schijf = service { $service } kn stays below the Schijf limit { $limit } kn
@@ -157,7 +164,6 @@ warn-journey-draft-bound = Draft-bound: shed { $shed } t of { $capacity } t volu
 
 ## crates/ovd-core/src/liquid_bulk/cost.rs
 
-check-name-quantities-present = quantities present
 check-tank-quantities-present = cargo tank quantities present
 check-name-tank-items-are-lump-sums = tank items are lump sums
 check-tank-items-are-lump-sums = the cargo tank items are lump sums from the tank layout, not a bill of quantities
