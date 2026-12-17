@@ -36,9 +36,70 @@ What OVD does **not** compute today:
   mass), the hold coating (the inside surface of the holds, in m²) and the paint and anodes lump. The three
   hold rates (`hatch_cover_rate`, `hold_coating_rate`, `bulk_outfit_rate`) default to 0 with a
   PLACEHOLDER basis until cited rates are found, and the budget lists every rate it reads in
-  `rate_bases`, each `PLACEHOLDER` with its open question or `user rate`. The tug keeps the core's
+  `rate_bases`, each `PLACEHOLDER` with its open question, `profile rate` or `user rate`. Since issue
+  #1105 part 2 the tug of a dry-bulk Option that includes it is priced from its own design (see "Price a
+  dry-bulk barge and pusher with the cited rates" below). A gas or tank barge's tug keeps the core's
   default masses. The app still shows "Work in development" for dry bulk.
 - **No contingency, escalation, owner's costs, financing or running cost.**
+
+## Price a dry-bulk barge and pusher with the cited rates
+
+The cited 2025 USD rates of `docs/research/dry-bulk-cost-rates.yaml` ship as an example Defaults Profile,
+`examples/dry-bulk-cost-rates.profile.json`. It is the built-in profile with those rates; each rate keeps
+its basis text from the YAML, and the delivery stays a PLACEHOLDER. The built-in profile keeps its own
+rates, so a gas or tank barge budget does not change.
+
+For a new Design, make it with the cited rates as its defaults, then run it. The starter is a dry-bulk
+barge; a river-only Service Area also needs `--draught-limit` and `--air-draft-limit`.
+
+```sh
+ovd new --profile examples/dry-bulk-cost-rates.profile.json --service-area coastal-and-river my.vdesign
+ovd run --profile examples/dry-bulk-cost-rates.profile.json --json my.vdesign
+```
+
+For a Design you already have, delete the cost-rate inputs from its file (`hull_steel_rate`,
+`hatch_cover_rate`, `hold_coating_rate`, `bulk_outfit_rate`, `tug_hull_steel_rate`,
+`propulsion_rate_per_kw`, `wheelhouse_accom_lump`, `tug_outfitting_lump`, `yard_margin_fraction`,
+`delivery_lump`, `currency`, `price_base_date`), then fill them in from the example:
+
+```sh
+ovd fill --as-new --profile examples/dry-bulk-cost-rates.profile.json old.vdesign cited.vdesign
+```
+
+`--as-new` writes the profile's value into each input the file leaves out, so delete only the rates. The
+results hash does not move: the budget is outside it.
+
+What each line is priced on (`cost.hold_items` and `cost.tug_items` in the results give the quantity,
+unit and rate of each line):
+
+| Line | Quantity, from the design | Rate input | Cited rate |
+|---|---|---|---|
+| Barge hull steel | The lightship less the stern block, less the outfit (t) | `hull_steel_rate` | 3,760 per t |
+| Hatch covers | The hatch opening of a covered hold (m²) | `hatch_cover_rate` | 131 per m² |
+| Hold coating | The inside surface of the holds (m²) | `hold_coating_rate` | 55 per m² |
+| Outfit | The piping and outfitting share of the lightship (t) | `bulk_outfit_rate` | 20,160 per t |
+| Tug hull steel | A pusher's 0.15 x L x B x D (t), from the Formation's pusher (`cost.tug_steel`) | `tug_hull_steel_rate` | 4,420 per t |
+| Tug battery | 0 for a Power Source with no battery; else `tug_battery_energy_kwh` (kWh) | `battery_rate_per_kwh` | none: example rate |
+| Tug propulsion | The tug's installed power, all propulsors together (kW) | `propulsion_rate_per_kw` | 755 per kW |
+| Wheelhouse and accommodation | One per tug | `wheelhouse_accom_lump` | 369,000 |
+| Tug outfitting | One per tug | `tug_outfitting_lump` | 369,000 |
+| Yard margin | The barge and tug subtotal | `yard_margin_fraction` | 0.10 |
+| Delivery | One per unit | `delivery_lump` | 200,000, PLACEHOLDER |
+
+- The pusher steel figure is Hekkenberg 2013 (PhD thesis, TU Delft), p. 57, quoting the Germanischer Lloyd
+  2006 inland rules: 0.15 x LBD for a depth of 3.7 m or less. A deeper pusher gets a warning check
+  (`pusher_steel_depth_in_range`), not an error. **Cited.**
+- OVD has no pusher depth input. The depth is the pusher's draught plus 1.0 m, an **Estimate** with no
+  source; a warning check (`pusher_depth_is_estimate`) says so. Open question: what is the moulded depth of
+  the pusher, from a built pusher or a yard drawing?
+- The pusher's L and B are typed, or sized from its installed power (page 07). An ATB tug or a towing tug
+  keeps the core's default steel mass: the figure is for pushers.
+- `tug_hull_steel_rate` is none in the built-in profile: the tug steel is then priced at the hull steel
+  rate, as before.
+- The paint and anodes lump and the battery rate have no cited rate yet: they keep the built-in example rates.
+- The budget cannot see which profile filled a default. A default that differs from the built-in profile's
+  says `profile rate`; one equal to it (the yard margin 0.10, the delivery 200,000) keeps the built-in
+  PLACEHOLDER basis.
 
 ## How it works today
 
@@ -199,6 +260,7 @@ A file saved before these inputs existed opens with the example values, marked `
 | `tug_outfitting_lump` | Tug outfitting | 200,000 | per unit |
 | `yard_margin_fraction` | Yard margin | 0.10 | fraction |
 | `delivery_lump` | Delivery | 200,000 | per unit |
+| `tug_hull_steel_rate` | Tug hull steel rate | none: the hull steel rate (dry bulk with a tug only) | per t |
 
 The masses are not cost inputs. They follow the design inputs of other areas (see pages 02 and 04). Of the
 mass factors, only the tank structure factor is an input. The currency and the tug quantities are not inputs.
@@ -209,7 +271,10 @@ mass factors, only the tank structure factor is an input. The currency and the t
   owner's costs, financing or spares.
 - The hull steel line uses the bottom-up steel mass. The lightship and the piping and outfitting masses use the
   top-down steel mass. One Option so carries two steel masses.
-- The tug is not sized. Its three quantities are constants, whatever the barge or the powering result.
+- The tug of a gas or tank barge is not sized for the budget. Its three quantities are constants, whatever
+  the barge or the powering result. A dry-bulk Option's pusher is priced from its own design (issue #1105).
+- A dry-bulk pusher's lightship in the Formation results uses the barge box steel rate on its L x B x D; its
+  budget uses the cited 0.15 x L x B x D. The two masses differ.
 - Lump sums do not scale with size, tank count or Cargo.
 - The tank shell rate is the same for every tank material.
 - No price base date and no currency input.
@@ -228,6 +293,11 @@ mass factors, only the tank structure factor is an input. The currency and the t
   Option prices its hold items; gas masses come from the design.
 - `crates/ovd-format/tests/dry_bulk_cost.rs`: each hold line is a design quantity times its rate, the
   quantities come from the design, an open hold prices no hatch covers, and every rate read has a basis.
+  The pusher is priced on its own installed power and its 0.15 x L x B x D steel; the steel follows the
+  pusher length; a diesel pusher prices no battery; a deeper pusher warns.
+- `crates/ovd-format/tests/dry_bulk_rates_profile.rs`: the example profile is the built-in one with the
+  YAML's rates, each cited or a PLACEHOLDER with its question; a Design filled from it prices each line at
+  the cited rate.
 - The desktop smoke test (`app/e2e/smoke.test.mjs`, lines 509-545, removed with the desktop app; ADR 0026 names the last
   commit that has it): the view shows the basis, the three tables, the mass sources, a rate
   edit moves the total, and dry bulk shows "Work in development".

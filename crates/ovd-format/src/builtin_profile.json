@@ -1944,6 +1944,12 @@
       "unit": "per t",
       "hard": { "ge": 0, "le": 1000000000 },
       "basis": "PLACEHOLDER: no cited rate yet, so the default prices nothing. Rate per t of the outfit of a dry-bulk barge: the piping and outfitting share of the lightship, by the build-up's outfit factors (dry-bulk barges only). Open question: what does the outfit of a dry-bulk barge (piping, deck fittings, mooring gear) cost per t, by a cited source with its date and currency?"
+    },
+    "tug_hull_steel_rate": {
+      "default": null,
+      "unit": "per t",
+      "hard": { "ge": 0, "le": 1000000000 },
+      "basis": "none: the hull steel rate, as before. Rate per t of the pusher's hull steel (a dry-bulk barge Formation with a tug only); the mass is 0.15 x L x B x D of the pusher. A pusher hull costs more per t than a barge hull: the cited rate is in examples/dry-bulk-cost-rates.profile.json"
     }
   }
 }

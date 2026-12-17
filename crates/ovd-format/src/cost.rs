@@ -1,7 +1,8 @@
 //! The capital budget of an Option: the core's `barge_cost::compute`, run where the results are
 //! assembled, for a gas barge, a tank barge (issue #334) and a dry-bulk barge (issue #1105); any other
-//! Cargo has no budget (`cost` is null). The mass inputs come from the Option's own weight breakdown;
-//! the tug, which the engine does not size, keeps the core's defaults. The rates are the Option's
+//! Cargo has no budget (`cost` is null). The mass inputs come from the Option's own weight breakdown.
+//! The tug of a gas or tank barge keeps the core's defaults; the tug of a dry-bulk barge is priced on
+//! its own Formation results where the Option includes it (issue #1105, part 2). The rates are the Option's
 //! cost-rate inputs. Nothing here feeds `simulate`: the budget is an output, kept out of the results hash
 //! (`UNHASHED_KEYS`), so saved Designs keep their hashes.
 
@@ -468,7 +469,7 @@ fn rates_kind(option: &DesignOption) -> &'static str {
         .chain(LIQUID_RATE_INPUTS.iter().map(|(name, _)| name))
         .chain(DRY_BULK_RATE_INPUTS.iter().map(|(name, _)| name))
         .chain(ITEM_RATE_INPUTS.iter().map(|(name, _)| name))
-        .chain(["currency"].iter())
+        .chain(["tug_hull_steel_rate", "currency"].iter())
         .any(|name| {
             option
                 .input(name)
@@ -701,11 +702,21 @@ fn dry_bulk_rates_of(option: &DesignOption) -> Option<DryBulkCostRates> {
         hatch_cover_rate: 0.0,
         hold_coating_rate: 0.0,
         bulk_outfit_rate: 0.0,
+        tug_hull_steel_rate: 0.0,
     };
     for (name, set) in DRY_BULK_RATE_INPUTS {
         set(&mut rates, option.input(name)?.value.as_f64()?);
     }
     Some(rates)
+}
+
+/// The tug's hull steel rate (issue #1105, part 2): `tug_hull_steel_rate`, or the hull steel rate when
+/// it is none (or the Option has no such input), as before.
+fn tug_hull_steel_rate_of(option: &DesignOption, hull_steel_rate: f64) -> f64 {
+    option
+        .input("tug_hull_steel_rate")
+        .and_then(|i| i.value.as_f64())
+        .unwrap_or(hull_steel_rate)
 }
 
 /// The `cost_masses` of a dry-bulk barge: what its hold items are priced on.
@@ -770,9 +781,10 @@ const HOLD_BASES: [(&str, &str, &str, &str, &str); 4] = [
     ),
 ];
 
-/// The open question of each rate a dry-bulk budget reads, while its value is the Defaults Profile's
-/// (issue #1105): no rate in the profile cites a source yet.
-const DRY_BULK_RATE_QUESTIONS: [(&str, &str); 15] = [
+/// The open question of each rate a dry-bulk budget reads, while its value is the built-in Defaults
+/// Profile's (issue #1105): no rate in the built-in profile cites a source. The cited rates are an
+/// example profile of their own (`examples/dry-bulk-cost-rates.profile.json`).
+const DRY_BULK_RATE_QUESTIONS: [(&str, &str); 16] = [
     (
         "hull_steel_rate",
         "what does hull steel, fabricated and erected, cost per t at a barge yard",
@@ -822,6 +834,10 @@ const DRY_BULK_RATE_QUESTIONS: [(&str, &str); 15] = [
         "what do the wheelhouse, crew spaces, navigation and controls cost as one lump",
     ),
     (
+        "tug_hull_steel_rate",
+        "what does the pusher's hull steel, fabricated and erected, cost per t",
+    ),
+    (
         "tug_outfitting_lump",
         "what does the outfit of the pusher cost as one lump",
     ),
@@ -835,9 +851,14 @@ const DRY_BULK_RATE_QUESTIONS: [(&str, &str); 15] = [
     ),
 ];
 
+/// What a rate is when it is a default, but not the built-in Defaults Profile's (issue #1105, part 2):
+/// a Design made with another profile, such as the cited example rates.
+pub const PROFILE_RATE_BASIS: &str = "a default from a Defaults Profile other than the built-in one (such as examples/dry-bulk-cost-rates.profile.json, the cited rates): its basis is in that profile; `ovd schema --profile <file>` prints it";
+
 /// Every rate a dry-bulk budget reads, with its status and basis (issue #1105): `PLACEHOLDER` and its
-/// open question while it is the Defaults Profile's, `user rate` once typed. With a tug the budget
-/// reads the tug's outfitting lump; without one, the item rates of the hull's own stern.
+/// open question while it is the built-in Defaults Profile's, `profile rate` when it is the default of
+/// another profile, `user rate` once typed. With a tug the budget reads the tug's hull steel rate and
+/// outfitting lump; without one, the item rates of the hull's own stern.
 fn dry_bulk_rate_bases(option: &DesignOption, tug: bool) -> Value {
     let skip: &[&str] = if tug {
         &[
@@ -847,16 +868,22 @@ fn dry_bulk_rate_bases(option: &DesignOption, tug: bool) -> Value {
             "gas_fuel_system_rate_per_kw",
         ]
     } else {
-        &["tug_outfitting_lump"]
+        &["tug_hull_steel_rate", "tug_outfitting_lump"]
     };
+    let built_in: Value =
+        serde_json::from_str(crate::Profile::built_in_text()).unwrap_or(Value::Null);
     let rows: Vec<Value> = DRY_BULK_RATE_QUESTIONS
         .iter()
         .filter(|(name, _)| !skip.contains(name))
         .map(|(name, question)| {
             let input = option.input(name);
             let typed = input.is_some_and(|i| i.source != Source::Default);
+            let built_in_value =
+                input.is_none_or(|i| i.value == built_in["inputs"][name]["default"]);
             let (status, basis) = if typed {
                 ("user rate", COST_RATES_BASIS_USER.to_string())
+            } else if !built_in_value {
+                ("profile rate", PROFILE_RATE_BASIS.to_string())
             } else {
                 (
                     "PLACEHOLDER",
@@ -866,9 +893,16 @@ fn dry_bulk_rate_bases(option: &DesignOption, tug: bool) -> Value {
                     ),
                 )
             };
+            // A tug hull steel rate of none is the hull steel rate.
+            let rate = match input.and_then(|i| i.value.as_f64()) {
+                None if *name == "tug_hull_steel_rate" => option
+                    .input("hull_steel_rate")
+                    .and_then(|i| i.value.as_f64()),
+                r => r,
+            };
             json!({
                 "rate_input": name,
-                "rate": input.and_then(|i| i.value.as_f64()),
+                "rate": rate,
                 "status": status,
                 "basis": basis,
             })
@@ -877,18 +911,130 @@ fn dry_bulk_rate_bases(option: &DesignOption, tug: bool) -> Value {
     Value::Array(rows)
 }
 
+/// The tug of a dry-bulk Formation, priced on its own design (issue #1105, part 2): what the budget
+/// reads from the Formation results and the tug inputs.
+struct TugDesign {
+    /// The installed power (kW): the typed `tug_installed_power_kw`, or the power the Formation sized.
+    propulsion_kw: Option<f64>,
+    /// The battery energy (kWh): 0 for a Power Source with no battery, `tug_battery_energy_kwh` when
+    /// typed, else none (the core's default stays).
+    battery_kwh: Option<f64>,
+    /// A pusher's L, B and moulded depth (m); none for an ATB tug or a towing tug, which the pusher
+    /// steel figure is not given for.
+    pusher_lbd: Option<(f64, f64, f64)>,
+}
+
+/// The tug's own design figures, from the Formation results (`formation.tug`), which only an Option
+/// that includes its tug has.
+fn tug_design_of(option: &DesignOption, results: &Value) -> TugDesign {
+    let t = &results["formation"]["tug"];
+    let kind = option
+        .input("formation")
+        .and_then(|i| i.value.get("kind"))
+        .and_then(Value::as_str);
+    let pusher = matches!(kind, Some("pushed_barge" | "pushed_convoy"));
+    let battery = option
+        .input("tug_power_source")
+        .and_then(|i| i.value.as_str())
+        .map(|p| crate::vdesign::BATTERY_POWER_SOURCES.contains(&p));
+    let battery_kwh = match battery {
+        Some(false) if t.is_object() => Some(0.0),
+        Some(true) if t.is_object() => option
+            .input("tug_battery_energy_kwh")
+            .and_then(|i| i.value.as_f64()),
+        _ => None,
+    };
+    let lbd = (
+        t["length_m"].as_f64(),
+        t["beam_m"].as_f64(),
+        t["depth_m"].as_f64(),
+    );
+    TugDesign {
+        propulsion_kw: t["installed_power_kw"].as_f64(),
+        battery_kwh,
+        pusher_lbd: match lbd {
+            (Some(l), Some(b), Some(d)) if pusher => Some((l, b, d)),
+            _ => None,
+        },
+    }
+}
+
+/// How the pusher's hull steel was found (issue #1105, part 2), for the results.
+fn tug_steel_json((l, b, d): (f64, f64, f64), mass_t: f64) -> Value {
+    json!({
+        "method": "W = 0.15 x L x B x D (t; L, B, D in m; D <= 3.7 m)",
+        "coefficient_t_per_m3": ovd_core::barge_cost::PUSHER_STEEL_T_PER_M3,
+        "max_depth_m": ovd_core::barge_cost::PUSHER_STEEL_MAX_DEPTH_M,
+        "length_m": l,
+        "beam_m": b,
+        "depth_m": d,
+        "mass_t": mass_t,
+        "status": "cited",
+        "source": "Hekkenberg 2013, Inland Ships for Efficient Transport Chains (PhD thesis, TU Delft), p. 57, quoting the Germanischer Lloyd 2006 inland rules, Pt B, Ch 4, Sec 2, par 5.2: 0.15 x LBD for a depth of 3.7 m or less (docs/research/dry-bulk-cost-rates.md, section 10)",
+        "dimensions_basis": "the Formation's pusher (`formation.tug`): its length, beam and draught, typed or sized for its power",
+        "depth_status": "PLACEHOLDER",
+        "depth_basis": "PLACEHOLDER: the draught plus 1.0 m, an estimate with no source; OVD has no pusher depth input. Open question: what is the moulded depth of the pusher, from a built pusher or a yard drawing?",
+    })
+}
+
+/// What each tug line prices (issue #1105, part 2), in the order of the tug breakdown: (item, rate
+/// input, quantity unit, quantity key of `masses` or none for a lump, what the quantity is).
+const TUG_BASES: [(&str, &str, &str, Option<&str>, &str); 5] = [
+    (
+        "hull_steel",
+        "tug_hull_steel_rate",
+        "t",
+        Some("tug_hull_steel_t"),
+        "A pusher's hull steel: 0.15 x L x B x D of the Formation's pusher (`tug_steel`). An ATB tug or a \
+         towing tug keeps the core's default mass.",
+    ),
+    (
+        "battery",
+        "battery_rate_per_kwh",
+        "kWh",
+        Some("battery_kwh"),
+        "The tug's battery energy: 0 for a Power Source with no battery; `tug_battery_energy_kwh` when \
+         typed; else the core's default.",
+    ),
+    (
+        "propulsion",
+        "propulsion_rate_per_kw",
+        "kW",
+        Some("propulsion_kw"),
+        "The tug's installed power, every propulsor together (`formation.tug.installed_power_kw`: the \
+         typed tug_installed_power_kw, or the power the Formation sized).",
+    ),
+    (
+        "wheelhouse_accommodation",
+        "wheelhouse_accom_lump",
+        "unit",
+        None,
+        "One lump per tug.",
+    ),
+    (
+        "outfitting",
+        "tug_outfitting_lump",
+        "unit",
+        None,
+        "One lump per tug.",
+    ),
+];
+
 /// The budget of a dry-bulk barge (issue #1105): the hold items, priced on the design's own
-/// quantities, then the shared items. The tug keeps the core's defaults, as for a tank barge; a
-/// self-propelled hull has its own battery energy and Installed Power.
+/// quantities, then the shared items. The tug is priced on its own design where the Option includes
+/// it (part 2): its installed power, its battery, and a pusher's hull steel from its L x B x D; what the
+/// design does not give keeps the core's default. A self-propelled hull has its own battery energy and
+/// Installed Power.
 fn dry_bulk_cost_of(option: &DesignOption, results: &Value) -> Value {
     let masses = &results["cost_masses"];
-    let (Some(q), Some(dry_rates), Some(mut rates)) = (
+    let (Some(q), Some(mut dry_rates), Some(mut rates)) = (
         dry_bulk_quantities_of(masses),
         dry_bulk_rates_of(option),
         rates_of(option),
     ) else {
         return Value::Null;
     };
+    dry_rates.tug_hull_steel_rate = tug_hull_steel_rate_of(option, rates.hull_steel_rate);
     let covered = option.input("hold_covering").and_then(|i| i.value.as_str()) != Some("open");
     let split = has_deckhouse(masses).then(|| lump_split_json(rates.wheelhouse_accom_lump));
     if split.is_some() {
@@ -897,7 +1043,25 @@ fn dry_bulk_cost_of(option: &DesignOption, results: &Value) -> Value {
     let tug = has_tug(option);
     let mut inputs = BargeCostInputs::default();
     let mut from_design: Vec<&str> = Vec::new();
-    if !tug {
+    let mut tug_steel = Value::Null;
+    let mut tug_checks = Vec::new();
+    if tug {
+        let d = tug_design_of(option, results);
+        if let Some(kw) = d.propulsion_kw {
+            inputs.propulsion_kw = kw;
+            from_design.push("propulsion_kw");
+        }
+        if let Some(kwh) = d.battery_kwh {
+            inputs.battery_kwh = kwh;
+            from_design.push("battery_kwh");
+        }
+        if let Some((l, b, depth)) = d.pusher_lbd {
+            inputs.tug_hull_steel_t = ovd_core::barge_cost::pusher_hull_steel_t(l, b, depth);
+            from_design.push("tug_hull_steel_t");
+            tug_steel = tug_steel_json((l, b, depth), inputs.tug_hull_steel_t);
+            tug_checks = dry_bulk_cost::pusher_steel_checks(depth);
+        }
+    } else {
         let power = &results["powering"];
         if let Some(kw) = power["installed_power_kw"].as_f64() {
             inputs.propulsion_kw = kw;
@@ -909,7 +1073,8 @@ fn dry_bulk_cost_of(option: &DesignOption, results: &Value) -> Value {
         return Value::Null;
     };
     match dry_bulk_cost::compute_with_items(&q, &dry_rates, covered, &inputs, &rates, tug, &lines) {
-        Ok(r) => {
+        Ok(mut r) => {
+            r.checks.extend(tug_checks);
             let date = option
                 .input("price_base_date")
                 .and_then(|i| i.value.as_str());
@@ -945,6 +1110,34 @@ fn dry_bulk_cost_of(option: &DesignOption, results: &Value) -> Value {
                     .collect(),
             );
             v["rate_bases"] = dry_bulk_rate_bases(option, tug);
+            if tug {
+                let tug_rate = [
+                    dry_rates.tug_hull_steel_rate,
+                    rates.battery_rate_per_kwh,
+                    rates.propulsion_rate_per_kw,
+                    rates.wheelhouse_accom_lump,
+                    rates.tug_outfitting_lump,
+                ];
+                v["tug_items"] = Value::Array(
+                    TUG_BASES
+                        .iter()
+                        .zip(tug_rate)
+                        .map(|((item, input, unit, key, basis), rate)| {
+                            json!({
+                                "item": item,
+                                "quantity": key.map_or(json!(1.0), |k| m["masses"][k].clone()),
+                                "unit": unit,
+                                "rate": rate,
+                                "rate_input": input,
+                                "rate_unit": format!("per {unit}"),
+                                "quantity_from_design": key.is_some_and(|k| from_design.contains(&k)),
+                                "quantity_basis": basis,
+                            })
+                        })
+                        .collect(),
+                );
+                v["tug_steel"] = tug_steel;
+            }
             with_split(with_items(v, items), split)
         }
         Err(_) => Value::Null,

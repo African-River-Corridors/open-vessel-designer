@@ -495,13 +495,44 @@ pub fn assemble(
     assemble_with_items(barge, inp, rt, tug, &[], checks)
 }
 
+/// The steel mass of a pusher's hull per m³ of L x B x D (t/m³), for a hull up to
+/// [`PUSHER_STEEL_MAX_DEPTH_M`] deep: Hekkenberg 2013 (PhD thesis, TU Delft, ISBN 978-94-6186-099-6),
+/// p. 57, quoting the Germanischer Lloyd 2006 inland rules (Pt B, Ch 4, Sec 2, par 5.2), "a steel weight
+/// of 0.15 * LBD for vessels with a depth of 3.7 m or less"; p. 76, "irrespective of ship type". Within
+/// 10 % of the one built pusher checked (`docs/research/dry-bulk-cost-rates.md`, section 10). Concept
+/// design only: a class steel figure, not a steel take-off (issue #1105).
+pub const PUSHER_STEEL_T_PER_M3: f64 = 0.15;
+
+/// The deepest hull (m) the [`PUSHER_STEEL_T_PER_M3`] figure is given for.
+pub const PUSHER_STEEL_MAX_DEPTH_M: f64 = 3.7;
+
+/// A pusher's hull steel mass (t) from its length, beam and moulded depth (m): W = 0.15 x L x B x D,
+/// the cited figure of [`PUSHER_STEEL_T_PER_M3`]. Outside its depth range the caller warns.
+pub fn pusher_hull_steel_t(length_m: f64, beam_m: f64, depth_m: f64) -> f64 {
+    PUSHER_STEEL_T_PER_M3 * length_m * beam_m * depth_m
+}
+
 /// [`assemble`] with the item lines of the vessel's own stern (issue #773): with no tug they follow
 /// the propulsion line; with a tug they are the barge's (a caller passes none: the barge of a tug
 /// Formation has no stern block).
 pub fn assemble_with_items(
+    barge: Vec<(&'static str, f64)>,
+    inp: &BargeCostInputs,
+    rt: &BargeCostRates,
+    tug: bool,
+    items: &[(&'static str, f64)],
+    checks: Vec<Check>,
+) -> Result<BargeCostResult, ComputeError> {
+    assemble_with_tug_rate(barge, inp, rt, rt.hull_steel_rate, tug, items, checks)
+}
+
+/// [`assemble_with_items`] with the tug's hull steel priced at `tug_hull_steel_rate` per t, not at the
+/// barge's hull steel rate (issue #1105: a pusher hull costs more per t than a barge hull).
+pub fn assemble_with_tug_rate(
     mut barge: Vec<(&'static str, f64)>,
     inp: &BargeCostInputs,
     rt: &BargeCostRates,
+    tug_hull_steel_rate: f64,
     tug: bool,
     items: &[(&'static str, f64)],
     checks: Vec<Check>,
@@ -511,7 +542,7 @@ pub fn assemble_with_items(
     let wheelhouse = ("wheelhouse_accommodation", rt.wheelhouse_accom_lump);
     let tug: Vec<(&'static str, f64)> = if tug {
         barge.extend_from_slice(items);
-        let mut rows = alloc::vec![("hull_steel", inp.tug_hull_steel_t * rt.hull_steel_rate)];
+        let mut rows = alloc::vec![("hull_steel", inp.tug_hull_steel_t * tug_hull_steel_rate)];
         rows.extend([battery, propulsion, wheelhouse]);
         rows.push(("outfitting", rt.tug_outfitting_lump));
         rows

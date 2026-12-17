@@ -326,6 +326,7 @@ The inputs are those of `ovd schema`. Run `ovd schema` for the units, the choice
 | `hatch_cover_rate` | Hatch cover rate | number |  |
 | `hold_coating_rate` | Hold coating rate | number |  |
 | `bulk_outfit_rate` | Outfit rate (dry bulk) | number |  |
+| `tug_hull_steel_rate` | Tug hull steel rate | number |  |
 | `tank_internals_fraction` | Tank internals share of the structure surplus | number |  |
 | `currency` | Currency | text |  |
 | `price_base_date` | Price base date | text |  |

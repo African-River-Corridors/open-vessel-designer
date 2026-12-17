@@ -94,6 +94,10 @@ check-name-quantities-present = quantities present
 check-hold-quantities-present = hold quantities present
 check-name-hull-steel-split-is-estimate = hull steel split is estimate
 check-hull-steel-split-is-estimate = the hull steel and outfit are the lightship split by the build-up's outfit factors, not a steel take-off; the hatch covers are priced on area, not mass
+check-name-pusher-depth-is-estimate = pusher depth is estimate
+check-pusher-depth-is-estimate = the pusher's moulded depth is its draught plus 1.0 m, an estimate with no source; the pusher hull steel (0.15 x L x B x D) follows it
+check-name-pusher-steel-depth-in-range = pusher steel depth in range
+check-pusher-steel-depth-in-range = the pusher hull steel figure 0.15 x L x B x D is given for a depth of 3.7 m or less; a deeper pusher is outside its range
 
 ## crates/ovd-core/src/electric_energy.rs
 

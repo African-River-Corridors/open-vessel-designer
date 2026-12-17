@@ -199,13 +199,14 @@ fn the_quantities_come_from_the_design() {
             * geo["hold_height_m"].as_f64().unwrap()
             * geo["cargo_zone_length_m"].as_f64().unwrap();
         assert!(g("hold_surface_m2") > floor + sides, "{file}");
-        // The tug keeps the core's defaults (it is priced from its own design in a later item).
-        assert!(
-            c["core_default"]
-                .as_array()
-                .unwrap()
-                .contains(&json!("tug_hull_steel_t"))
-        );
+        // Issue #1105, part 2: a pusher the Option includes is priced from its own design; with no
+        // pusher in the results, the tug keeps the core's default.
+        let list = if r["formation"]["tug"].is_object() {
+            "from_design"
+        } else {
+            "core_default"
+        };
+        assert!(listed(c, list, "tug_hull_steel_t"), "{file}: {list}");
     }
 }
 
@@ -308,4 +309,169 @@ fn the_dry_bulk_budget_and_its_quantities_are_not_in_the_results_hash() {
     other["cost"] = json!(null);
     other["cost_masses"] = json!(null);
     assert_eq!(results_hash(&r), results_hash(&other));
+}
+
+/// A tug line of one budget.
+fn tug_line(cost: &Value, item: &str) -> f64 {
+    cost["tug"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|row| row["item"] == item)
+        .unwrap_or_else(|| panic!("no tug `{item}` line"))["amount"]
+        .as_f64()
+        .unwrap()
+}
+
+fn listed(cost: &Value, list: &str, name: &str) -> bool {
+    cost[list].as_array().unwrap().iter().any(|n| n == name)
+}
+
+#[test]
+fn the_pusher_is_priced_on_its_own_installed_power_and_steel() {
+    // Issue #1105, part 2: the test case's twin-screw pusher of 1,056 kW installed.
+    let s = open("dry_bulk_covered_hold_convoy");
+    let r = results(&s);
+    let c = one_barge(&r);
+    let m = &c["masses"];
+    assert_eq!(m["propulsion_kw"], 1056.0);
+    assert_eq!(
+        m["propulsion_kw"],
+        r["formation"]["tug"]["installed_power_kw"]
+    );
+    // The propulsion line is the installed power times the rate.
+    assert!(near(
+        tug_line(c, "propulsion"),
+        1056.0 * input(&s, "propulsion_rate_per_kw")
+    ));
+    // The hull steel is 0.15 x L x B x D of the Formation's pusher, at the hull steel rate while the
+    // tug hull steel rate is none.
+    let t = &r["formation"]["tug"];
+    let lbd = t["length_m"].as_f64().unwrap()
+        * t["beam_m"].as_f64().unwrap()
+        * t["depth_m"].as_f64().unwrap();
+    let steel = m["tug_hull_steel_t"].as_f64().unwrap();
+    assert!((steel - 0.15 * lbd).abs() < 1e-9, "{steel}");
+    assert_ne!(steel, 115.0, "not the core's default");
+    assert!(near(
+        tug_line(c, "hull_steel"),
+        steel * input(&s, "hull_steel_rate")
+    ));
+    assert_eq!(c["tug_steel"]["mass_t"], m["tug_hull_steel_t"]);
+    assert_eq!(c["tug_steel"]["status"], "cited");
+    assert!(c["tug_steel"]["source"].as_str().unwrap().contains("p. 57"));
+    assert_eq!(c["tug_steel"]["depth_status"], "PLACEHOLDER");
+    assert!(
+        c["tug_steel"]["depth_basis"]
+            .as_str()
+            .unwrap()
+            .contains("Open question:")
+    );
+    // A diesel-mechanical pusher has no battery to price.
+    assert_eq!(m["battery_kwh"], 0.0);
+    assert_eq!(tug_line(c, "battery"), 0.0);
+    for name in ["propulsion_kw", "tug_hull_steel_t", "battery_kwh"] {
+        assert!(listed(c, "from_design", name), "{name}");
+        assert!(!listed(c, "core_default", name), "{name}");
+    }
+    // The depth the steel reads is an estimate: a warning says so. 3.0 m is within the figure's range.
+    let check = |name: &str| {
+        c["checks"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|k| k["name"] == name)
+            .unwrap_or_else(|| panic!("no check {name}"))
+            .clone()
+    };
+    assert_eq!(check("pusher_depth_is_estimate")["ok"], false);
+    assert_eq!(check("pusher_depth_is_estimate")["severity"], "warning");
+    assert_eq!(check("pusher_steel_depth_in_range")["ok"], true);
+    // Each tug line reconciles to its quantity times its rate.
+    for row in c["tug_items"].as_array().unwrap() {
+        let item = row["item"].as_str().unwrap();
+        let want = row["quantity"].as_f64().unwrap() * row["rate"].as_f64().unwrap();
+        assert!(near(tug_line(c, item), want), "{item}");
+    }
+}
+
+#[test]
+fn the_pusher_steel_follows_the_pusher_length() {
+    let mut s = open("dry_bulk_covered_hold_convoy");
+    let before = results(&s);
+    let l = before["formation"]["tug"]["length_m"].as_f64().unwrap();
+    set(&mut s, "tug_length_m", json!(l + 4.0));
+    let after = results(&s);
+    let steel = |r: &Value| one_barge(r)["masses"]["tug_hull_steel_t"].as_f64().unwrap();
+    assert!(steel(&after) > steel(&before));
+    assert!((steel(&after) / steel(&before) - (l + 4.0) / l).abs() < 1e-9);
+    assert!(tug_line(one_barge(&after), "hull_steel") > tug_line(one_barge(&before), "hull_steel"));
+}
+
+#[test]
+fn the_tug_hull_steel_rate_prices_the_pusher_steel_only() {
+    let mut s = open("dry_bulk_covered_hold_convoy");
+    let before = results(&s);
+    set(&mut s, "tug_hull_steel_rate", json!(4000.0));
+    let after = results(&s);
+    let (b, a) = (one_barge(&before), one_barge(&after));
+    let steel = a["masses"]["tug_hull_steel_t"].as_f64().unwrap();
+    assert!(near(tug_line(a, "hull_steel"), steel * 4000.0));
+    assert_eq!(
+        a["barge"], b["barge"],
+        "the barge's hull steel keeps its rate"
+    );
+    let row = a["rate_bases"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|r| r["rate_input"] == "tug_hull_steel_rate")
+        .unwrap()
+        .clone();
+    assert_eq!(
+        (row["status"].clone(), row["rate"].clone()),
+        (json!("user rate"), json!(4000.0))
+    );
+    assert_eq!(results_hash(&after), results_hash(&before));
+}
+
+#[test]
+fn a_battery_pusher_prices_its_own_battery_energy() {
+    let mut s = open("dry_bulk_covered_hold_convoy");
+    set(&mut s, "tug_power_source", json!("battery_electric"));
+    // With no energy typed, the core's default stays and is listed as such.
+    let r = results(&s);
+    let c = one_barge(&r);
+    assert!(listed(c, "core_default", "battery_kwh"));
+    set(&mut s, "tug_battery_energy_kwh", json!(2000.0));
+    let r = results(&s);
+    let c = one_barge(&r);
+    assert_eq!(c["masses"]["battery_kwh"], 2000.0);
+    assert!(listed(c, "from_design", "battery_kwh"));
+    assert!(near(
+        tug_line(c, "battery"),
+        2000.0 * input(&s, "battery_rate_per_kwh")
+    ));
+}
+
+#[test]
+fn a_pusher_deeper_than_the_steel_figure_warns_and_is_still_priced() {
+    // The depth is the draught + 1.0 m: a 3.0 m draught gives 4.0 m, deeper than 3.7 m.
+    let mut s = open("dry_bulk_covered_hold_convoy");
+    set(&mut s, "tug_draught_m", json!(3.0));
+    let r = results(&s);
+    let c = one_barge(&r);
+    assert_eq!(r["formation"]["tug"]["depth_m"], 4.0);
+    let check = c["checks"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|k| k["name"] == "pusher_steel_depth_in_range")
+        .unwrap()
+        .clone();
+    assert_eq!(
+        (check["ok"].clone(), check["severity"].clone()),
+        (json!(false), json!("warning"))
+    );
+    assert!(c["unit_total"].as_f64().unwrap() > 0.0);
 }
