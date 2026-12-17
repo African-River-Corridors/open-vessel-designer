@@ -405,6 +405,10 @@
           "value": 0.0,
           "source": "default"
         },
+        "tug_hull_steel_rate": {
+          "value": null,
+          "source": "default"
+        },
         "tank_internals_fraction": {
           "value": 0.5,
           "source": "default"

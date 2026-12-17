@@ -41,6 +41,9 @@ pub struct DryBulkCostRates {
     pub hold_coating_rate: f64,
     /// Outfit, per t of outfit.
     pub bulk_outfit_rate: f64,
+    /// The tug's hull steel, per t (issue #1105, part 2). A caller with no rate of its own for the
+    /// tug passes the barge's hull steel rate, as the shared assembly prices it.
+    pub tug_hull_steel_rate: f64,
 }
 
 /// The hull steel and outfit of a hull lightship (t), split by the build-up's outfit factors: the
@@ -149,7 +152,43 @@ pub fn compute_with_items(
             "warning",
         ),
     ];
-    barge_cost::assemble_with_items(lines(q, dr, rt, covered), inp, rt, tug, items, checks)
+    barge_cost::assemble_with_tug_rate(
+        lines(q, dr, rt, covered),
+        inp,
+        rt,
+        dr.tug_hull_steel_rate,
+        tug,
+        items,
+        checks,
+    )
+}
+
+/// The warnings of a pusher hull steel priced by [`barge_cost::pusher_hull_steel_t`] (issue #1105,
+/// part 2): the depth it reads is the engine's estimate, not an input, and a hull deeper than
+/// [`barge_cost::PUSHER_STEEL_MAX_DEPTH_M`] is outside the range the figure is given for.
+pub fn pusher_steel_checks(depth_m: f64) -> Vec<Check> {
+    alloc::vec![
+        Check::with_severity(
+            "pusher_depth_is_estimate",
+            false,
+            text!(
+                "check-pusher-depth-is-estimate",
+                "the pusher's moulded depth is its draught plus 1.0 m, an estimate with no source; \
+                 the pusher hull steel (0.15 x L x B x D) follows it"
+            ),
+            "warning",
+        ),
+        Check::with_severity(
+            "pusher_steel_depth_in_range",
+            depth_m <= barge_cost::PUSHER_STEEL_MAX_DEPTH_M,
+            text!(
+                "check-pusher-steel-depth-in-range",
+                "the pusher hull steel figure 0.15 x L x B x D is given for a depth of 3.7 m or \
+                 less; a deeper pusher is outside its range"
+            ),
+            "warning",
+        ),
+    ]
 }
 
 #[cfg(test)]
@@ -190,6 +229,7 @@ mod tests {
                 hatch_cover_rate: 3.0,
                 hold_coating_rate: 5.0,
                 bulk_outfit_rate: 7.0,
+                tug_hull_steel_rate: 11.0,
             },
             barge_cost::example_rates().unwrap(),
         )
@@ -224,5 +264,40 @@ mod tests {
         assert!(r.ok());
         assert_eq!(r.barge_breakdown.len(), 5);
         assert_eq!(r.tug_breakdown.len(), 5);
+        // The tug's hull steel is priced at its own rate, not the barge's.
+        let tug_steel = BargeCostInputs::default().tug_hull_steel_t * dr.tug_hull_steel_rate;
+        assert_eq!(r.tug_breakdown[0].0, "hull_steel");
+        assert_eq!(
+            r.tug_breakdown[0].1,
+            crate::pyint::round(tug_steel).unwrap()
+        );
+    }
+
+    /// The pusher steel figure: 0.15 t per m³ of L x B x D.
+    /// Label: sourced - hand sum: 0.15 x 20 x 8 x 3 = 72 t (the figure of Hekkenberg 2013, p. 57).
+    #[test]
+    fn a_pusher_hull_steel_is_0_15_t_per_m3_of_lbd() {
+        let w = barge_cost::pusher_hull_steel_t(20.0, 8.0, 3.0);
+        assert!((w - 72.0).abs() < 1e-9, "{w}");
+    }
+
+    /// A pusher deeper than 3.7 m is outside the figure's range: a warning, never an error.
+    /// Label: property.
+    #[test]
+    fn a_pusher_deeper_than_3_7_m_warns() {
+        let ok = |d: f64| {
+            pusher_steel_checks(d)
+                .iter()
+                .find(|c| c.name == "pusher_steel_depth_in_range")
+                .map(|c| (c.ok, c.severity.clone()))
+                .unwrap()
+        };
+        assert_eq!(ok(3.7), (true, "warning".into()));
+        assert_eq!(ok(3.71), (false, "warning".into()));
+        assert!(
+            pusher_steel_checks(4.0)
+                .iter()
+                .all(|c| c.severity == "warning")
+        );
     }
 }

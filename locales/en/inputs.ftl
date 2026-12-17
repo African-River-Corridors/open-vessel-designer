@@ -612,6 +612,8 @@ input-hold-coating-rate = Hold coating rate
 
 input-bulk-outfit-rate = Outfit rate (dry bulk)
 
+input-tug-hull-steel-rate = Tug hull steel rate
+
 input-tank-internals-fraction = Tank internals share of the structure surplus
 
 input-currency = Currency

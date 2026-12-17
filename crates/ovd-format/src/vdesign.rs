@@ -1515,6 +1515,12 @@ pub const LEGACY_FIXED_OTHER: &[LegacyFixedJson] = &[
         applies_to: AppliesTo::All,
         value: "5000.0",
     },
+    // Issue #1105, part 2: a file saved before prices the tug's hull steel at the hull steel rate.
+    LegacyFixedJson {
+        name: "tug_hull_steel_rate",
+        applies_to: AppliesTo::AnyOf(DRY_HOLDS),
+        value: "null",
+    },
     LegacyFixedJson {
         name: "tug_wheelhouse_type",
         applies_to: AppliesTo::All,
@@ -3773,6 +3779,18 @@ pub const INPUTS: &[InputSpec] = &[
         DRY_HOLDS,
         Group::CostRates,
     ),
+    // Issue #1105, part 2: the pusher's hull steel rate, for a dry-bulk Formation with a tug. none: the
+    // hull steel rate, as before.
+    InputSpec {
+        formations: Some(PUSHED),
+        ..only_in(
+            "tug_hull_steel_rate",
+            "Tug hull steel rate",
+            NUM_OR_NONE,
+            DRY_HOLDS,
+            Group::CostRates,
+        )
+    },
     // Issue #402: the share of the tank structure surplus priced at the tank shell rate.
     spec(
         "tank_internals_fraction",
