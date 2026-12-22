@@ -90,6 +90,141 @@
       "id": "ovd",
       "version": "3.0.0",
       "hash": "88869f85bacb1baab3ecd5336a60642423a5e82cac6960c9d8e329cdceb63333"
+    },
+    {
+      "id": "adn-tank",
+      "version": "2.0.0",
+      "hash": "69e0af79df6960b0393341c7aecfec0c6cca79c48f51c8531586443e35bc203c"
+    },
+    {
+      "id": "normam-202",
+      "version": "2.0.0",
+      "hash": "c681d8ed280057d1a1fa9ac58c68c5e61a8bcaeae62aacd88234799f2d5440e5"
+    },
+    {
+      "id": "adn-gas",
+      "version": "1.0.0",
+      "hash": "9a3d87fb63477db63d7ebc7f0a0d651d8f3a3a9d8ecf6cfa3633726edc1d6a9d"
+    },
+    {
+      "id": "adn-gas",
+      "version": "2.0.0",
+      "hash": "42d97e36931e600a0e3d87718f272eec8f8769c3ba9ba90e4ceb6dd1f82390c5"
+    },
+    {
+      "id": "es-trin-2025",
+      "version": "2.0.0",
+      "hash": "76f9756de763c47b277ff099cbf05a5872382bb6d9e91bf2a3f593909901bfe3"
+    },
+    {
+      "id": "es-trin-2025",
+      "version": "2.1.0",
+      "hash": "eb96bcea45cee8b0b8da66fd14575f5d574577ba2f7f6d5db6a353ddb91895f5"
+    },
+    {
+      "id": "es-trin-2025",
+      "version": "2.2.0",
+      "hash": "2a7b67db2a69f6cdabf76fb6c9b7758b35332c4d0947c9f0ea17c94209e88eab"
+    },
+    {
+      "id": "solas-v22",
+      "version": "1.1.0",
+      "hash": "375d74208ff8e41800436705c6c158fa8a341519547fee16b8c75547a8402ff4"
+    },
+    {
+      "id": "solas-v22",
+      "version": "2.0.0",
+      "hash": "ec69509205668fa42d5506af5ed8697084adf00cabf76175e7b6c5733ea07f96"
+    },
+    {
+      "id": "solas-ii-2",
+      "version": "1.0.0",
+      "hash": "2beb50b9bc353b57a1b0ea360c8d43d5354f18423553a18d3da7e884008448d1"
+    },
+    {
+      "id": "abs-steel-barges",
+      "version": "1.0.0",
+      "hash": "bc7f786cf6afcbb5b8a77fb0d4eec5a45882d11b20608bb7fdcd807efb723247"
+    },
+    {
+      "id": "igc-2g",
+      "version": "3.0.0",
+      "hash": "896daa998eee691e5490791764f62ebf0066205d2e5a0e66a9a5fd98449d6ab1"
+    },
+    {
+      "id": "igc-2g",
+      "version": "3.1.0",
+      "hash": "1dc2dc1f1208b637507219205520efb2be864e8f8e88bf1b21c066b3ff197328"
+    },
+    {
+      "id": "igc-2g",
+      "version": "3.2.0",
+      "hash": "c28366e52ec927015ec6150ed722fbcdb63ac5eaa1b7843a52ba82249a48a0da"
+    },
+    {
+      "id": "igc-2g",
+      "version": "3.3.0",
+      "hash": "faa46dead72e62982066cbd71a9af9316a0cf7896242b33f4795535a3ee439e1"
+    },
+    {
+      "id": "igc-2g",
+      "version": "4.0.0",
+      "hash": "42f89d8741cecaadede75db917480560c2b0d3d4dfa33fd62a8e509ac428ed62"
+    },
+    {
+      "id": "igc-2g",
+      "version": "4.1.0",
+      "hash": "762ac47a26ab47c49d9073b72812083f85d99a48828937fe4e5b51c1309e2126"
+    },
+    {
+      "id": "igc-2g",
+      "version": "4.2.0",
+      "hash": "9e5170387cc281edb90a7c5d2235c5ded5f24b27e52539d33436ac7101befa9c"
+    },
+    {
+      "id": "mlc-2006",
+      "version": "1.0.0",
+      "hash": "0f151d3247e01465ea57fe3901bc34b21a3b3ea6e78e21e23f1267cbcbd7d78f"
+    },
+    {
+      "id": "igc-tank-clearance",
+      "version": "1.0.0",
+      "hash": "e858b66356398fdf4cd7b4a2fd39c757e1f8877a9f858519a60aecae28915970"
+    },
+    {
+      "id": "liberia-man-001",
+      "version": "1.0.0",
+      "hash": "dd6d5621017e1ec4dd93f82381b5543e090e46eea4668a6a38db1cf7f5b5c2c1"
+    },
+    {
+      "id": "uk-msn-1868",
+      "version": "1.0.0",
+      "hash": "5bae3778bf5b365113976d597e23f36721c0493e764a754f3d3b46dee26b1efb"
+    },
+    {
+      "id": "ccnr-rpn-19",
+      "version": "1.0.0",
+      "hash": "880e01931d1ea363a885d2c8b75ff9164d1c00afea7d539b429b54d2b3d8ab16"
+    },
+    {
+      "id": "ovd",
+      "version": "3.1.0",
+      "hash": "1b96856904a54a828c90886fe5ccfc8680b730a9718bbf3532d875a8f2f76a71"
+    },
+    {
+      "id": "ovd",
+      "version": "3.2.0",
+      "hash": "99d6c16ef6610ce459a28c0d80f4ef9d03103432b0308edeee21fd89631760a7"
+    },
+    {
+      "id": "ovd",
+      "version": "3.3.0",
+      "hash": "abe84db174bea95a84310e49e703b21065f5ea735fc1ae0d9a68bbe777b07594"
+    },
+    {
+      "id": "ovd",
+      "version": "3.4.0",
+      "hash": "e2e943dc4d06b3a48713606ef9ef1966949fd7a5196d6b03e7c6c7679b68e67c"
     }
   ]
 }
