@@ -10,7 +10,7 @@ checksum = "320119579fcad9c21884f5c4861d16174d0e06250625266f50fe6898340abefa"
 
 [[package]]
 name = "arc-rules"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "serde_json",
  "sha2",
@@ -276,7 +276,7 @@ dependencies = [
 
 [[package]]
 name = "ovd-cli"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "otd",
  "ovd-format",
@@ -285,7 +285,7 @@ dependencies = [
 
 [[package]]
 name = "ovd-core"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "arc-rules",
  "libm",
@@ -294,7 +294,7 @@ dependencies = [
 
 [[package]]
 name = "ovd-format"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "arc-rules",
  "fluent-bundle",
@@ -308,7 +308,7 @@ dependencies = [
 
 [[package]]
 name = "ovd-py"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "ovd-format",
  "pyo3",
@@ -316,7 +316,7 @@ dependencies = [
 
 [[package]]
 name = "ovd-shell"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "otd",
  "ovd-core",
@@ -326,7 +326,7 @@ dependencies = [
 
 [[package]]
 name = "ovd-web"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "js-sys",
  "otd",
@@ -684,7 +684,7 @@ dependencies = [
 
 [[package]]
 name = "xtask"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "ovd-core",
 ]
